@@ -12,12 +12,13 @@ import {
   logSafetyEvent,
 } from "@/safety";
 
-// Initialize OpenAI
+// Initialize Groq (using OpenAI SDK - Groq is OpenAI-compatible)
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1",
 });
 
-const CHAT_MODEL = "gpt-3.5-turbo";
+const CHAT_MODEL = "llama3-8b-8192";
 const MAX_TOKENS = 500;
 const TEMPERATURE = 0.7;
 
