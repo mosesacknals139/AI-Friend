@@ -4,11 +4,24 @@ import { NextResponse, type NextRequest } from "next/server";
 const publicPaths = ["/login"];
 
 export async function middleware(request: NextRequest) {
+  // Validate required environment variables
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error("[Middleware] Missing Supabase environment variables", {
+      hasUrl: !!supabaseUrl,
+      hasKey: !!supabaseAnonKey,
+    });
+    // Allow request to proceed but log the error
+    // In production, you might want to redirect to an error page
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
+
+  try {
+    const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         get(name: string) {
           return request.cookies.get(name)?.value;
@@ -20,27 +33,35 @@ export async function middleware(request: NextRequest) {
           response.cookies.set({ name, value: "", ...options, maxAge: 0 });
         },
       },
+    });
+
+    const path = request.nextUrl.pathname;
+    const isPublic = publicPaths.some(
+      (p) => path === p || path.startsWith(p + "/")
+    );
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+
+    if (!user && !isPublic && path !== "/") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
     }
-  );
 
+    if (user && path === "/login") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/chat";
+      return NextResponse.redirect(url);
+    }
 
-  const path = request.nextUrl.pathname;
-  const isPublic = publicPaths.some((p) => path === p || path.startsWith(p + "/"));
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
-  if (!user && !isPublic && path !== "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return response;
+  } catch (error) {
+    console.error("[Middleware] Error:", error);
+    // Allow request to proceed even if middleware fails
+    return NextResponse.next({ request });
   }
-  if (user && path === "/login") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/chat";
-    return NextResponse.redirect(url);
-  }
-  return response;
 }
 
 export const config = {
