@@ -1,6 +1,7 @@
 {
   "name": "ai-friend",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "description": "A safe, memory-aware AI companion with mental health safeguards",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -15,6 +16,7 @@
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
     "next": "14.2.18",
+    "openai": "^6.17.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-markdown": "^9.0.1",

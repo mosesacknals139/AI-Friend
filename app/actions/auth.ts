@@ -17,7 +17,7 @@ export async function signInWithEmail(email: string, password: string) {
       ensureSubscriptionRow(user.id).catch(console.error);
     }
     return { error: null };
-  } catch (e) {
+  } catch {
     return { error: "Connection failed. Please try again." };
   }
 }
@@ -36,7 +36,7 @@ export async function signUpWithEmail(email: string, password: string) {
       ensureSubscriptionRow(user.id).catch(console.error);
     }
     return { error: null };
-  } catch (e) {
+  } catch {
     return { error: "Connection failed. Please try again." };
   }
 }
