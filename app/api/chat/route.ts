@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
     // Prepare conversation messages for OpenAI
     const conversationMessages = [
       { role: "system" as const, content: systemPrompt },
-      ...(recentMessages || [])
+      ...([...(recentMessages || [])])
         .reverse()
         .slice(-8)
         .map((m: { role: string; content: string }) => ({
@@ -248,7 +248,7 @@ export async function POST(req: NextRequest) {
 
     // Memory system: Process and store if worthy
     try {
-      const messageContext = (recentMessages || [])
+      const messageContext = ([...(recentMessages || [])])
         .reverse()
         .slice(-6)
         .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content }));
