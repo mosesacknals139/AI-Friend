@@ -79,25 +79,40 @@ export async function getSubscriptionDetails(userId: string): Promise<{
   cancel_at_period_end: boolean;
   isPaid: boolean;
 }> {
-  const supabase = await createServiceSupabaseClient();
-  const { data } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .eq("user_id", userId)
-    .single();
-
-  const plan = data?.plan ?? "free";
-  const status = data?.status ?? "active";
-  const isPaid = plan !== "free" && status === "active";
-
-  return {
+  const defaults = {
     user_id: userId,
-    stripe_customer_id: data?.stripe_customer_id ?? null,
-    stripe_subscription_id: data?.stripe_subscription_id ?? null,
-    plan,
-    status,
-    current_period_end: data?.current_period_end ?? null,
-    cancel_at_period_end: data?.cancel_at_period_end ?? false,
-    isPaid,
+    stripe_customer_id: null as string | null,
+    stripe_subscription_id: null as string | null,
+    plan: "free",
+    status: "active",
+    current_period_end: null as string | null,
+    cancel_at_period_end: false,
+    isPaid: false,
   };
+  try {
+    const supabase = await createServiceSupabaseClient();
+    const { data } = await supabase
+      .from("subscriptions")
+      .select("*")
+      .eq("user_id", userId)
+      .single();
+
+    const plan = data?.plan ?? "free";
+    const status = data?.status ?? "active";
+    const isPaid = plan !== "free" && status === "active";
+
+    return {
+      user_id: userId,
+      stripe_customer_id: data?.stripe_customer_id ?? null,
+      stripe_subscription_id: data?.stripe_subscription_id ?? null,
+      plan,
+      status,
+      current_period_end: data?.current_period_end ?? null,
+      cancel_at_period_end: data?.cancel_at_period_end ?? false,
+      isPaid,
+    };
+  } catch (err) {
+    console.error("[getSubscriptionDetails] Failed, using defaults:", err);
+    return defaults;
+  }
 }

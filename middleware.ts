@@ -40,9 +40,8 @@ export async function middleware(request: NextRequest) {
       (p) => path === p || path.startsWith(p + "/")
     );
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    const result = await supabase.auth.getUser().catch(() => ({ data: { user: null }, error: null }));
+    const user = result?.data?.user ?? null;
 
     if (!user && !isPublic && path !== "/") {
       const url = request.nextUrl.clone();

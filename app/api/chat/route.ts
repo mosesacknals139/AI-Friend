@@ -180,7 +180,7 @@ export async function POST(req: NextRequest) {
       ...(recentMessages || [])
         .reverse()
         .slice(-8)
-        .map((m) => ({
+        .map((m: { role: string; content: string }) => ({
           role: m.role as "user" | "assistant",
           content: m.content,
         })),
@@ -251,7 +251,7 @@ export async function POST(req: NextRequest) {
       const messageContext = (recentMessages || [])
         .reverse()
         .slice(-6)
-        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+        .map((m: { role: string; content: string }) => ({ role: m.role as "user" | "assistant", content: m.content }));
       await afterResponse(aiContent, messageContext);
     } catch (memoryError) {
       // Memory storage is non-critical - log but don't fail
