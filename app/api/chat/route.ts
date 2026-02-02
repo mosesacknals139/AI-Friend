@@ -13,12 +13,26 @@ import {
 } from "@/safety";
 
 // Initialize Groq (using OpenAI SDK - Groq is OpenAI-compatible)
-const openai = new OpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  baseURL: "https://api.groq.com/openai/v1",
-});
+// Initialize Groq logic moved inside handler to prevent build-time/boot-time crashes if env vars are missing
+let openai: OpenAI | null = null;
 
-const CHAT_MODEL = "llama3-8b-8192";
+function getOpenAIClient() {
+  if (openai) return openai;
+
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    console.error("GROQ_API_KEY is missing");
+    throw new Error("GROQ_API_KEY is not configured");
+  }
+
+  openai = new OpenAI({
+    apiKey: apiKey,
+    baseURL: "https://api.groq.com/openai/v1",
+  });
+  return openai;
+}
+
+const CHAT_MODEL = "llama-3.1-8b-instant";
 const MAX_TOKENS = 500;
 const TEMPERATURE = 0.7;
 
@@ -173,8 +187,13 @@ export async function POST(req: NextRequest) {
       { role: "user" as const, content: message.trim() },
     ];
 
-    // Call OpenAI API
-    const completion = await openai.chat.completions.create({
+    // Debug: Check API configuration
+    console.log("[Chat API] Groq API Key present:", !!process.env.GROQ_API_KEY);
+    console.log("[Chat API] Model:", CHAT_MODEL);
+    console.log("[Chat API] Message count:", conversationMessages.length);
+
+    // Call Groq API (via OpenAI SDK)
+    const completion = await getOpenAIClient().chat.completions.create({
       model: CHAT_MODEL,
       messages: conversationMessages,
       temperature: TEMPERATURE,
@@ -248,6 +267,10 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("[Chat API] Error:", error);
+    console.error("[Chat API] Error details:", {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     return NextResponse.json(
       { error: "Something went wrong. Please try again." },
       { status: 500 }
